@@ -83,14 +83,22 @@ final class Fleet: ObservableObject {
         : Command.lines("/usr/bin/ssh", Self.ssh(address), input: Figures.probe)
       do {
         var lines: [String] = []
+        var hasReported = false
         for try await line in output {
           if line == "end" {
-            set(id, .success(try Figures(parsing: lines)))
+            var figures = try Figures(parsing: lines)
+            if id == Machine.localID {
+              figures.temperature = await Task.detached { ChipTemperature.read() }.value
+            }
+            set(id, .success(figures))
             lines = []
+            hasReported = true
           } else {
             lines.append(line)
           }
         }
+        // The probe ends by itself after a while. Start the next one right away.
+        if hasReported { continue }
         set(id, .failure(Failure("The connection ended.")))
       } catch { set(id, .failure(error)) }
       try? await Task.sleep(for: .seconds(5))

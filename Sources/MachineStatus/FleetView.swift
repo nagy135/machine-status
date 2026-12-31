@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct FleetView: View {
-  static let width: CGFloat = 352
+  static let width: CGFloat = 418
   @ObservedObject var fleet: Fleet
   var resized: (CGFloat) -> Void = { _ in }
   @State private var opened: Set<String> = []
@@ -17,7 +17,7 @@ struct FleetView: View {
         .padding(.bottom, 10)
         HStack(spacing: 4) {
           Spacer()
-          ForEach(["Load", "Memory", "Storage"], id: \.self) { Text($0).frame(width: Row.column) }
+          ForEach(["Load", "Memory", "Storage", "Temp"], id: \.self) { Text($0).frame(width: Row.column) }
         }
         .font(.system(size: 12)).foregroundStyle(.secondary)
         .padding(.bottom, 6)
@@ -54,9 +54,18 @@ private struct Row: View {
           HStack(spacing: 4) {
             name
             Spacer(minLength: 0)
-            Metric(name: "Load", share: figures.load, isLow: figures.isOverloaded)
-            Metric(name: "Memory", share: figures.memory, isLow: figures.isMemoryLow)
-            Metric(name: "Storage", share: figures.disk, isLow: figures.isDiskLow)
+            Metric(name: "Load", share: figures.load, isWarning: figures.isOverloaded)
+            Metric(name: "Memory", share: figures.memory, isWarning: figures.isMemoryLow)
+            Metric(name: "Storage", share: figures.disk, isWarning: figures.isDiskLow)
+            if let temperature = figures.temperature {
+              // A full pie is 100 °C.
+              Metric(
+                name: "Temperature", share: temperature / 100, isWarning: figures.isHot,
+                text: "\(Int(temperature.rounded()))°")
+            } else {
+              Text("–").foregroundStyle(.secondary).frame(width: Self.column)
+                .accessibilityLabel("No temperature")
+            }
           }
           if isOpen { Facts(figures: figures) }
         }
@@ -84,28 +93,31 @@ private struct Row: View {
 private struct Metric: View {
   let name: String
   let share: Double
-  let isLow: Bool
+  let isWarning: Bool
+  var text: String?
 
   var body: some View {
     VStack(spacing: 3) {
       ZStack {
         Circle().fill(.primary.opacity(0.13))
         // Load can go past 100%. The pie is full then, and the number tells the rest.
-        Wedge(share: min(1, max(0, share))).fill(isLow ? Color.orange : .blue)
+        Wedge(share: min(1, max(0, share))).fill(isWarning ? Color.orange : .blue)
       }
       .frame(width: 34, height: 34)
       .animation(.smooth, value: share)
       HStack(spacing: 3) {
-        if isLow {
+        if isWarning {
           Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9)).foregroundStyle(.orange)
         }
-        Text(Format.percent(share)).font(.system(size: 12, weight: .medium)).monospacedDigit()
+        Text(label).font(.system(size: 12, weight: .medium)).monospacedDigit()
       }
     }
     .frame(width: Row.column)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(name) \(Format.percent(share))\(isLow ? ", warning" : "")")
+    .accessibilityLabel("\(name) \(label)\(isWarning ? ", warning" : "")")
   }
+
+  private var label: String { text ?? Format.percent(share) }
 }
 
 struct Wedge: Shape {
@@ -138,7 +150,6 @@ private struct Facts: View {
       fact("Memory", "\(Format.size(figures.memoryUsed)) of \(Format.size(figures.memoryTotal)) GiB")
       fact("Swap", "\(Format.size(figures.swap)) GiB")
       fact("Storage", "\(Format.size(figures.diskFree)) GiB free")
-      if let temperature = figures.temperature { fact("Temperature", "\(Int(temperature.rounded())) °C") }
       fact("Up", Format.duration(figures.uptime))
     }
     .font(.system(size: 12))

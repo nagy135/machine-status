@@ -27,6 +27,7 @@ final class MachineStatusTests: XCTestCase {
     XCTAssertEqual(figures.memory, 0.75, accuracy: 0.001)
     XCTAssertEqual(Format.size(figures.swap), "2")
     XCTAssertEqual(figures.temperature, 57.3)
+    XCTAssertFalse(figures.isHot)
     XCTAssertEqual(Format.percent(figures.load), "138%")
     XCTAssertTrue(figures.isOverloaded)
     XCTAssertFalse(try Figures(parsing: linux(fiveMinutes: "3.90")).isOverloaded, "A short spike is no warning")
@@ -89,6 +90,9 @@ final class MachineStatusTests: XCTestCase {
     XCTAssertEqual(Fleet(machines: [pi, locked]).headline, "2 machines need attention")
     pi.figures = try Figures(parsing: linux(fiveMinutes: "3"))
     XCTAssertEqual(Fleet(machines: [pi]).headline, "All fine")
+    pi.figures?.temperature = 88
+    XCTAssertEqual(Fleet(machines: [pi]).headline, "pi is hot")
+    pi.figures?.temperature = nil
     pi.isCurrent = false
     XCTAssertEqual(Fleet(machines: [pi]).headline, "Updating…")
   }

@@ -21,12 +21,16 @@ struct Figures: Equatable {
   var isOverloaded: Bool { loads[0] > Double(cores) && loads[1] > Double(cores) }
   var isMemoryLow: Bool { memory >= 0.9 }
   var isDiskLow: Bool { disk >= 0.85 }
+  var isHot: Bool { (temperature ?? 0) >= 85 }
 
   /// Runs on the machine and prints its figures every few seconds, until nobody listens.
+  /// Ends after about 10 minutes, because some SSH servers don't notice when an app that was killed is gone.
   static let probe = #"""
     PATH=$PATH:/usr/bin:/bin:/usr/sbin:/sbin
     export LC_ALL=C
-    while :; do
+    round=0
+    while [ $round -lt 120 ]; do
+      round=$((round + 1))
       if [ "$(uname)" = Darwin ]; then
         echo "cores $(sysctl -n hw.ncpu)"
         echo "load $(sysctl -n vm.loadavg)"

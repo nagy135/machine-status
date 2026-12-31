@@ -25,6 +25,7 @@ struct Machine: Identifiable, Equatable {
     if figures.isOverloaded { return "\(name) has too much work" }
     if figures.isMemoryLow { return "\(name) is low on memory" }
     if figures.isDiskLow { return "\(name) is low on storage" }
+    if figures.isHot { return "\(name) is hot" }
     return nil
   }
 
