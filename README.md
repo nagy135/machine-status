@@ -2,7 +2,7 @@
 
 A native macOS panel with the CPU use, memory, storage and temperature of this Mac and every Linux machine and Mac on your [Tailscale](https://tailscale.com) network, as pie charts in the bottom right corner of the screen.
 
-Open the app to show the panel and open it again to close it. It stays above other windows, leaves the keyboard to the app you work in and updates every few seconds. Click a machine for its load, swap and uptime.
+Open the app to show the panel and open it again to close it. It stays above other windows, leaves the keyboard to the app you work in and updates every 5 seconds. The circle at the top right fills up until then. Click a machine for its load, swap and uptime.
 
 ## Install
 

@@ -13,6 +13,7 @@ struct FleetView: View {
           Text("Machines").font(.system(size: 15, weight: .semibold))
           Spacer()
           Text(fleet.headline).font(.system(size: 12)).foregroundStyle(.secondary)
+          RefreshRing(start: fleet.refreshedAt).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
         }
         .padding(.bottom, 10)
         HStack(spacing: 4) {
@@ -38,6 +39,32 @@ struct FleetView: View {
     .background(.regularMaterial, in: .rect(cornerRadius: 16))
     .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.primary.opacity(0.12)) }
     .clipShape(.rect(cornerRadius: 16))
+  }
+}
+
+/// Fills up until the next refresh. Turns while the first figures are on their way.
+private struct RefreshRing: View {
+  let start: Date?
+
+  var body: some View {
+    Group {
+      if let start {
+        TimelineView(.animation(minimumInterval: 1 / 20)) { context in
+          let share = context.date.timeIntervalSince(start) / Fleet.interval
+          ZStack {
+            Circle().stroke(.primary.opacity(0.13), lineWidth: 3)
+            Circle().trim(from: 0, to: min(1, max(0, share)))
+              .stroke(.primary.opacity(0.75), style: .init(lineWidth: 3, lineCap: .round))
+              .rotationEffect(.degrees(-90))
+          }
+          .padding(1.5)
+        }
+      } else {
+        ProgressView().controlSize(.small)
+      }
+    }
+    .frame(width: 18, height: 18)
+    .accessibilityHidden(true)
   }
 }
 

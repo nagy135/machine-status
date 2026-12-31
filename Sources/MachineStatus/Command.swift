@@ -7,15 +7,16 @@ struct Failure: Error, CustomStringConvertible, Equatable {
 
 enum Command {
   /// Runs a program and gives its output line by line as it arrives. Cancelling the task ends the program.
-  static func lines(_ path: String, _ arguments: [String], input: String = "")
+  /// Without `input` the program has nothing to read.
+  static func lines(_ path: String, _ arguments: [String], input: Pipe? = nil)
     -> AsyncThrowingStream<String, Error>
   {
     AsyncThrowingStream { continuation in
       let process = Process()
-      let (stdin, stdout, stderr) = (Pipe(), Pipe(), Pipe())
+      let (stdout, stderr) = (Pipe(), Pipe())
       process.executableURL = URL(fileURLWithPath: path)
       process.arguments = arguments
-      process.standardInput = stdin
+      process.standardInput = input ?? FileHandle.nullDevice
       process.standardOutput = stdout
       process.standardError = stderr
 
@@ -53,8 +54,6 @@ enum Command {
           continuation.finish(throwing: Failure(lastError.isEmpty ? "The connection ended." : lastError))
         }
       }
-      try? stdin.fileHandleForWriting.write(contentsOf: Data(input.utf8))
-      try? stdin.fileHandleForWriting.close()
     }
   }
 

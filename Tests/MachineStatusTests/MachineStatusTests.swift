@@ -102,7 +102,7 @@ final class MachineStatusTests: XCTestCase {
 
   func testCommandStreamsAndReportsErrors() async throws {
     var lines: [String] = []
-    for try await line in Command.lines("/bin/sh", ["-s"], input: "echo one; echo two") { lines.append(line) }
+    for try await line in Command.lines("/bin/sh", ["-c", "echo one; echo two"]) { lines.append(line) }
     XCTAssertEqual(lines, ["one", "two"])
     do {
       for try await _ in Command.lines("/bin/sh", ["-c", "echo Nope. >&2; exit 3"]) {}
@@ -120,19 +120,31 @@ final class MachineStatusTests: XCTestCase {
   }
 
   /// Reads this Mac twice through the real probe.
-  func testProbeKeepsReporting() async throws {
+  func testProbeAnswersAndEndsWithItsInput() async throws {
+    let input = Pipe()
+    let ask = { try input.fileHandleForWriting.write(contentsOf: Data("\n".utf8)) }
     var reports = 0
     var lines: [String] = []
-    for try await line in Command.lines("/bin/sh", ["-s"], input: Figures.probe) {
+    try ask()
+    for try await line in Command.lines("/bin/sh", ["-c", Figures.probe], input: input) {
       if line == "end" {
         _ = try Figures(parsing: lines)
         lines = []
         reports += 1
-        if reports == 2 { break }
+        if reports == 1 { try ask() } else { try input.fileHandleForWriting.close() }
       } else {
         lines.append(line)
       }
     }
     XCTAssertEqual(reports, 2)
+  }
+
+  /// The probe has to survive the quotes on its way through SSH.
+  func testProbeArrivesUnchanged() async throws {
+    let command = try XCTUnwrap(Fleet.ssh("pi").last)
+    var lines: [String] = []
+    let print = command.replacingOccurrences(of: "exec sh -c", with: "printf %s")
+    for try await line in Command.lines("/bin/sh", ["-c", print]) { lines.append(line) }
+    XCTAssertEqual(lines.joined(separator: "\n"), Figures.probe)
   }
 }

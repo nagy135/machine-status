@@ -21,14 +21,12 @@ struct Figures: Equatable {
   var isDiskLow: Bool { disk >= 0.85 }
   var isHot: Bool { (temperature ?? 0) >= 85 }
 
-  /// Runs on the machine and prints its figures every few seconds, until nobody listens.
-  /// Ends after about 10 minutes, because some SSH servers don't notice when an app that was killed is gone.
+  /// Runs on the machine and prints its figures for each line it gets. It ends with its input,
+  /// so nothing stays behind when the app is gone.
   static let probe = #"""
     PATH=$PATH:/usr/bin:/bin:/usr/sbin:/sbin
     export LC_ALL=C
-    round=0
-    while [ $round -lt 120 ]; do
-      round=$((round + 1))
+    while read -r _; do
       if [ "$(uname)" = Darwin ]; then
         echo "cores $(sysctl -n hw.ncpu)"
         echo "load $(sysctl -n vm.loadavg)"
@@ -54,8 +52,7 @@ struct Figures: Equatable {
         sleep 2
         head -n 1 /proc/stat
       fi
-      echo end || exit
-      sleep 3
+      echo end
     done
     """#
 
