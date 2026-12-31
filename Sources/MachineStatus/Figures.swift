@@ -13,12 +13,10 @@ struct Figures: Equatable {
   var uptime: Double
   var temperature: Double?
 
-  /// Work per core. More than 1 means that work has to wait.
-  var load: Double { loads[0] / Double(cores) }
   var memory: Double { memoryUsed / memoryTotal }
 
-  // A short spike is no reason to worry. Five minutes of too much work is.
-  var isOverloaded: Bool { loads[0] > Double(cores) && loads[1] > Double(cores) }
+  // A short spike is no reason to worry. Five minutes of more work than cores is.
+  var isOverloaded: Bool { cpu >= 0.9 && loads[0] > Double(cores) && loads[1] > Double(cores) }
   var isMemoryLow: Bool { memory >= 0.9 }
   var isDiskLow: Bool { disk >= 0.85 }
   var isHot: Bool { (temperature ?? 0) >= 85 }

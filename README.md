@@ -1,8 +1,8 @@
 # machine-status
 
-A native macOS panel with the load, memory, storage and temperature of this Mac and every Linux machine and Mac on your [Tailscale](https://tailscale.com) network, as pie charts in the bottom right corner of the screen.
+A native macOS panel with the CPU use, memory, storage and temperature of this Mac and every Linux machine and Mac on your [Tailscale](https://tailscale.com) network, as pie charts in the bottom right corner of the screen.
 
-Open the app to show the panel and open it again to close it. It stays above other windows, leaves the keyboard to the app you work in and updates every few seconds. Click a machine for its processor use, swap and uptime.
+Open the app to show the panel and open it again to close it. It stays above other windows, leaves the keyboard to the app you work in and updates every few seconds. Click a machine for its load, swap and uptime.
 
 ## Install
 
@@ -41,9 +41,9 @@ SSH has to work without a password. The app never accepts an unknown host key, s
 
 ## Reading the pies
 
-- **Load** is the work of the last minute per core. At 100% all cores are busy. Above that the pie is full and work has to wait.
+- **CPU** is how busy all cores together are. The load in the details also counts work that waits, for example for a slow disk.
 - **Temperature** fills the pie at 100 °C. Virtual machines, Intel Macs and Macs you reach over SSH don't report one.
-- **Orange with a warning sign** means more load than cores, now and over 5 minutes, 90% of the memory or 85% of the storage used, or 85 °C.
+- **Orange with a warning sign** means a CPU that is at least 90% busy with more load than cores for 5 minutes, 90% of the memory or 85% of the storage used, or 85 °C.
 - **Faded pies** are from the last time the panel was open. They return to full color when the machine answers.
 
 ## Development

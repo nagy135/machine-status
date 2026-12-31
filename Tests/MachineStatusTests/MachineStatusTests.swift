@@ -3,7 +3,7 @@ import XCTest
 @testable import MachineStatus
 
 final class MachineStatusTests: XCTestCase {
-  private func linux(fiveMinutes: String) -> [String] {
+  private func linux(fiveMinutes: String, isBusy: Bool = false) -> [String] {
     """
     cores 4
     load 5.50 \(fiveMinutes) 3.40 2/1131 577194
@@ -16,7 +16,7 @@ final class MachineStatusTests: XCTestCase {
     up 14283016.17 47439499.39
     temperature 57300
     cpu  1000 0 500 8000 200 0 0 0 0 0
-    cpu  1050 0 500 8040 210 0 0 0 0 0
+    cpu  1050 0 500 \(isBusy ? "8000 200" : "8040 210") 0 0 0 0 0
     """.components(separatedBy: "\n")
   }
 
@@ -28,9 +28,12 @@ final class MachineStatusTests: XCTestCase {
     XCTAssertEqual(Format.size(figures.swap), "2")
     XCTAssertEqual(figures.temperature, 57.3)
     XCTAssertFalse(figures.isHot)
-    XCTAssertEqual(Format.percent(figures.load), "138%")
-    XCTAssertTrue(figures.isOverloaded)
-    XCTAssertFalse(try Figures(parsing: linux(fiveMinutes: "3.90")).isOverloaded, "A short spike is no warning")
+    XCTAssertFalse(figures.isOverloaded, "Work that waits for a disk leaves the CPU free")
+    let busy = try Figures(parsing: linux(fiveMinutes: "4.60", isBusy: true))
+    XCTAssertEqual(Format.percent(busy.cpu), "100%")
+    XCTAssertTrue(busy.isOverloaded)
+    XCTAssertFalse(
+      try Figures(parsing: linux(fiveMinutes: "3.90", isBusy: true)).isOverloaded, "A short spike is no warning")
   }
 
   func testMac() throws {
@@ -83,7 +86,7 @@ final class MachineStatusTests: XCTestCase {
 
   @MainActor func testHeadline() throws {
     var pi = Machine(id: "pi", name: "pi", address: "pi", isOnline: true, isCurrent: true)
-    pi.figures = try Figures(parsing: linux(fiveMinutes: "4.60"))
+    pi.figures = try Figures(parsing: linux(fiveMinutes: "4.60", isBusy: true))
     XCTAssertEqual(Fleet(machines: [pi]).headline, "pi has too much work")
     var locked = pi
     (locked.figures, locked.problem) = (nil, "Permission denied.")

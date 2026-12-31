@@ -17,7 +17,7 @@ struct FleetView: View {
         .padding(.bottom, 10)
         HStack(spacing: 4) {
           Spacer()
-          ForEach(["Load", "Memory", "Storage", "Temp"], id: \.self) { Text($0).frame(width: Row.column) }
+          ForEach(["CPU", "Memory", "Storage", "Temp"], id: \.self) { Text($0).frame(width: Row.column) }
         }
         .font(.system(size: 12)).foregroundStyle(.secondary)
         .padding(.bottom, 6)
@@ -54,7 +54,7 @@ private struct Row: View {
           HStack(spacing: 4) {
             name
             Spacer(minLength: 0)
-            Metric(name: "Load", share: figures.load, isWarning: figures.isOverloaded)
+            Metric(name: "CPU", share: figures.cpu, isWarning: figures.isOverloaded)
             Metric(name: "Memory", share: figures.memory, isWarning: figures.isMemoryLow)
             Metric(name: "Storage", share: figures.disk, isWarning: figures.isDiskLow)
             if let temperature = figures.temperature {
@@ -100,7 +100,6 @@ private struct Metric: View {
     VStack(spacing: 3) {
       ZStack {
         Circle().fill(.primary.opacity(0.13))
-        // Load can go past 100%. The pie is full then, and the number tells the rest.
         Wedge(share: min(1, max(0, share))).fill(isWarning ? Color.orange : .blue)
       }
       .frame(width: 34, height: 34)
@@ -146,7 +145,7 @@ private struct Facts: View {
   var body: some View {
     Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 3) {
       fact("Load, 1, 5 and 15 min", figures.loads.map { String(format: "%.1f", $0) }.joined(separator: "  "))
-      fact("Cores", "\(figures.cores), \(Format.percent(figures.cpu)) busy")
+      fact("Cores", "\(figures.cores)")
       fact("Memory", "\(Format.size(figures.memoryUsed)) of \(Format.size(figures.memoryTotal)) GiB")
       fact("Swap", "\(Format.size(figures.swap)) GiB")
       fact("Storage", "\(Format.size(figures.diskFree)) GiB free")
