@@ -3,10 +3,28 @@ import SwiftUI
 struct FleetView: View {
   static let width: CGFloat = 418
   @ObservedObject var fleet: Fleet
-  var resized: (CGFloat) -> Void = { _ in }
+  var isSmall = false
+  var expand: () -> Void = {}
+  var resized: (CGSize) -> Void = { _ in }
   @State private var opened: Set<String> = []
 
   var body: some View {
+    let radius: CGFloat = isSmall ? 10 : 16
+    Group {
+      if isSmall {
+        SmallFleet(fleet: fleet, expand: expand)
+          .onGeometryChange(for: CGSize.self, of: \.size) { resized($0) }
+      } else {
+        full
+      }
+    }
+    .background(.regularMaterial, in: .rect(cornerRadius: radius))
+    .overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(.primary.opacity(0.12)) }
+    .clipShape(.rect(cornerRadius: radius))
+    .focusEffectDisabled()
+  }
+
+  private var full: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         HStack(alignment: .firstTextBaseline) {
@@ -31,15 +49,68 @@ struct FleetView: View {
         }
       }
       .padding(16)
-      .onGeometryChange(for: CGFloat.self, of: \.size.height) { resized($0) }
+      .onGeometryChange(for: CGSize.self, of: \.size) { resized($0) }
     }
     .scrollBounceBehavior(.basedOnSize)
     .scrollIndicators(.never)
     .frame(width: Self.width)
-    .background(.regularMaterial, in: .rect(cornerRadius: 16))
-    .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.primary.opacity(0.12)) }
-    .clipShape(.rect(cornerRadius: 16))
-    .focusEffectDisabled()
+  }
+}
+
+/// Covers as little as possible of the window under it. A click brings back the full panel.
+private struct SmallFleet: View {
+  @ObservedObject var fleet: Fleet
+  let expand: () -> Void
+
+  var body: some View {
+    Button(action: expand) {
+      VStack(alignment: .leading, spacing: 4) {
+        if fleet.problem != nil || fleet.machines.isEmpty {
+          Text(fleet.headline).font(.system(size: 9)).foregroundStyle(.secondary)
+        }
+        Grid(horizontalSpacing: 6, verticalSpacing: 4) {
+          ForEach(fleet.machines) { SmallRow(machine: $0) }
+        }
+      }
+      .padding(.horizontal, 10)
+      .padding(.vertical, 8)
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .fixedSize()
+    .accessibilityLabel("Machines, \(fleet.headline)")
+    .accessibilityHint("Opens the full panel")
+  }
+}
+
+private struct SmallRow: View {
+  let machine: Machine
+
+  var body: some View {
+    GridRow {
+      // Without a fixed size the grid wraps long names.
+      Text(machine.name).font(.system(size: 10, weight: .medium)).fixedSize().gridColumnAlignment(.leading)
+        .foregroundStyle(machine.figures == nil ? .secondary : .primary)
+      if let figures = machine.figures {
+        pie(figures.cpu, figures.isOverloaded)
+        pie(figures.memory, figures.isMemoryLow)
+        pie(figures.disk, figures.isDiskLow)
+        if let temperature = figures.temperature {
+          pie(temperature / 100, figures.isHot)
+        } else {
+          Text("–").font(.system(size: 9)).foregroundStyle(.secondary)
+        }
+      } else {
+        Text(machine.isOnline ? machine.problem == nil ? "Connecting…" : "Can’t be read" : "Offline")
+          .font(.system(size: 9)).foregroundStyle(machine.trouble == nil ? Color.secondary : .orange)
+          .fixedSize().gridCellColumns(4)
+      }
+    }
+    .opacity(machine.figures == nil || machine.isCurrent ? 1 : 0.45)
+  }
+
+  private func pie(_ share: Double, _ isWarning: Bool) -> some View {
+    Pie(share: share, isWarning: isWarning).frame(width: 12, height: 12)
   }
 }
 
@@ -126,12 +197,7 @@ private struct Metric: View {
 
   var body: some View {
     VStack(spacing: 3) {
-      ZStack {
-        Circle().fill(.primary.opacity(0.13))
-        Wedge(share: min(1, max(0, share))).fill(isWarning ? Color.orange : .blue)
-      }
-      .frame(width: 34, height: 34)
-      .animation(.smooth, value: share)
+      Pie(share: share, isWarning: isWarning).frame(width: 34, height: 34)
       HStack(spacing: 3) {
         if isWarning {
           Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9)).foregroundStyle(.orange)
@@ -145,6 +211,19 @@ private struct Metric: View {
   }
 
   private var label: String { text ?? Format.percent(share) }
+}
+
+private struct Pie: View {
+  let share: Double
+  let isWarning: Bool
+
+  var body: some View {
+    ZStack {
+      Circle().fill(.primary.opacity(0.13))
+      Wedge(share: min(1, max(0, share))).fill(isWarning ? Color.orange : .blue)
+    }
+    .animation(.smooth, value: share)
+  }
 }
 
 struct Wedge: Shape {

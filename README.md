@@ -4,6 +4,8 @@ A native macOS panel with the CPU use, memory, storage and temperature of this M
 
 Open the app to show the panel. Press q or esc, or open the app again, to close it. It stays above other windows and updates every 5 seconds. The circle at the top right fills up until then. Click a machine for its load, swap and uptime.
 
+Press m to shrink the panel to a few small pies in the corner, so you can keep it open while you work. In each row they show CPU, memory, storage and temperature. The keyboard goes back to the app you were in. Click the small panel for the full one. The panel always opens in full.
+
 ## Install
 
 Requires macOS 14 or newer, Xcode and Tailscale.
