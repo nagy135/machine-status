@@ -39,6 +39,7 @@ struct FleetView: View {
     .background(.regularMaterial, in: .rect(cornerRadius: 16))
     .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.primary.opacity(0.12)) }
     .clipShape(.rect(cornerRadius: 16))
+    .focusEffectDisabled()
   }
 }
 

@@ -2,7 +2,8 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-/// Sits in the bottom right corner above other windows and leaves the keyboard to the app you work in.
+/// Sits in the bottom right corner above other windows. Takes the keyboard when it opens, while the app you work in
+/// stays active and gets the keyboard back when it closes.
 final class StatusPanel: NSPanel {
   private static let margin: CGFloat = 16
   private let fleet: Fleet
@@ -22,7 +23,6 @@ final class StatusPanel: NSPanel {
     level = .floating
     isReleasedWhenClosed = false
     hidesOnDeactivate = false
-    becomesKeyOnlyIfNeeded = true
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
     let host = ClickThroughHost(
       rootView: FleetView(fleet: fleet) { [weak self] height in
@@ -42,6 +42,7 @@ final class StatusPanel: NSPanel {
     place()
     if NSApp.isHidden { NSApp.unhideWithoutActivation() }
     orderFrontRegardless()
+    makeKey()
   }
 
   func hide() {
@@ -62,7 +63,6 @@ final class StatusPanel: NSPanel {
     invalidateShadow()
   }
 
-  // Only reached after a click in the panel.
   override func keyDown(with event: NSEvent) {
     let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
     switch (Int(event.keyCode), mods) {

@@ -2,7 +2,7 @@
 
 A native macOS panel with the CPU use, memory, storage and temperature of this Mac and every Linux machine and Mac on your [Tailscale](https://tailscale.com) network, as pie charts in the bottom right corner of the screen.
 
-Open the app to show the panel and open it again to close it. It stays above other windows, leaves the keyboard to the app you work in and updates every 5 seconds. The circle at the top right fills up until then. Click a machine for its load, swap and uptime.
+Open the app to show the panel. Press q or esc, or open the app again, to close it. It stays above other windows and updates every 5 seconds. The circle at the top right fills up until then. Click a machine for its load, swap and uptime.
 
 ## Install
 
@@ -18,13 +18,13 @@ This puts **Machine Status** in Applications. Run the script again to update.
 
 ## Shortcut
 
-The app has no shortcut of its own. Bind this command in a launcher to toggle the panel without taking focus:
+The app has no shortcut of its own. Bind this command in a launcher to toggle the panel:
 
 ```sh
 /usr/bin/open -g -b io.github.nagy135.machine-status
 ```
 
-After a click in the panel, esc or q closes it and ⌘Q quits the app.
+The panel takes the keyboard when it opens and hands it back when it closes. If you click another window in between, click the panel before you press q. ⌘Q quits the app.
 
 ## Machines
 
